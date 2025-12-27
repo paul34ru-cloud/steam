@@ -1,0 +1,9 @@
+{
+  "name": "steam-price-checker",
+  "version": "1.0.0",
+  "description": "Steam Price Checker with regional comparison",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

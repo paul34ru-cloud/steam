@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steam Price Check</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0e17;
+            --bg-card: rgba(15, 23, 42, 0.85);
+            --accent-cyan: #00d4ff;
+            --accent-green: #39ff14;
+            --accent-orange: #ff6b35;
+            --accent-red: #ff3366;
+            --text-primary: #e8f1f8;
+            --text-secondary: #7a8ba3;
+            --text-muted: #4a5568;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #0a0e17 0%, #0f172a 50%, #0a0e17 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 30px 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .bg-grid {
+            position: fixed; inset: 0; pointer-events: none; opacity: 0.4;
+            background-image: linear-gradient(rgba(0,212,255,0.05) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0,212,255,0.05) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .bg-glow {
+            position: fixed; border-radius: 50%; pointer-events: none;
+        }
+        .bg-glow.cyan {
+            width: 500px; height: 500px; top: -150px; right: -100px;
+            background: radial-gradient(circle, rgba(0,212,255,0.15) 0%, transparent 70%);
+        }
+        .bg-glow.purple {
+            width: 400px; height: 400px; bottom: -100px; left: -50px;
+            background: radial-gradient(circle, rgba(139,92,246,0.1) 0%, transparent 70%);
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 45px;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 6vw, 3.2rem);
+            font-weight: 900;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #00d4ff 0%, #ffffff 50%, #00d4ff 100%);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 4s ease-in-out infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            letter-spacing: 3px;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+        }
+
+        /* Search Section */
+        .search-section {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 24px;
+            padding: 28px;
+            margin-bottom: 35px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 30px rgba(0,212,255,0.08);
+            position: relative;
+        }
+
+        .search-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            min-width: 220px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid rgba(0,212,255,0.25);
+            border-radius: 14px;
+            padding: 16px 20px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.05rem;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 25px rgba(0,212,255,0.15);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, #00d4ff 0%, #0088aa 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 0 35px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #000;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0,212,255,0.4);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Suggestions */
+        .suggestions {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0; right: 0;
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0,212,255,0.3);
+            border-radius: 14px;
+            max-height: 350px;
+            overflow-y: auto;
+            display: none;
+            z-index: 100;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+        }
+
+        .suggestions.active { display: block; animation: slideDown 0.2s ease; }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .suggestion-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background: rgba(0,212,255,0.1); }
+
+        .suggestion-img {
+            width: 45px; height: 45px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .suggestion-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .suggestion-id {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Quick Games */
+        .quick-games {
+            margin-top: 22px;
+            padding-top: 22px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .quick-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-right: 8px;
+        }
+
+        .quick-btn {
+            background: rgba(0,212,255,0.08);
+            border: 1px solid rgba(0,212,255,0.25);
+            border-radius: 22px;
+            padding: 9px 16px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent-cyan);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .quick-btn:hover {
+            background: rgba(0,212,255,0.15);
+            border-color: var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        /* Messages */
+        .error-msg, .loading {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 14px;
+        }
+
+        .error-msg {
+            background: rgba(255,51,102,0.1);
+            border: 1px solid rgba(255,51,102,0.3);
+            color: var(--accent-red);
+            display: none;
+        }
+
+        .error-msg.active { display: block; }
+
+        .loading {
+            display: none;
+            padding: 60px;
+        }
+
+        .loading.active { display: block; }
+
+        .spinner {
+            width: 55px; height: 55px;
+            margin: 0 auto 20px;
+            border: 3px solid rgba(0,212,255,0.15);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Results */
+        .results {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .results.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Game Card */
+        .game-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0,212,255,0.15);
+            border-radius: 22px;
+            padding: 26px;
+            margin-bottom: 28px;
+            display: flex;
+            gap: 26px;
+            align-items: center;
+            flex-wrap: wrap;
+            box-shadow: 0 8px 35px rgba(0,0,0,0.35);
+        }
+
+        .game-image {
+            width: 200px;
+            border-radius: 12px;
+            box-shadow: 0 6px 25px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+        }
+
+        .game-details { flex: 1; min-width: 220px; }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.7rem;
+            font-weight: 800;
+            margin-bottom: 14px;
+            color: #fff;
+            line-height: 1.2;
+        }
+
+        .game-meta {
+            display: flex;
+            gap: 22px;
+            flex-wrap: wrap;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 14px;
+        }
+
+        .steam-link {
+            color: var(--accent-cyan);
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 0.2s;
+        }
+
+        .steam-link:hover {
+            color: #fff;
+            text-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        /* Price Cards */
+        .price-grid {
+            display: flex;
+            gap: 22px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        .price-card {
+            flex: 1;
+            min-width: 220px;
+            background: linear-gradient(145deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.95) 100%);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 28px 22px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .price-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0,212,255,0.4);
+        }
+
+        .flag {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            display: block;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+        }
+
+        .country-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+
+        .price-display {
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .original-price {
+            text-decoration: line-through;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+        }
+
+        .final-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .final-price.discounted {
+            color: var(--accent-green);
+            text-shadow: 0 0 20px rgba(57,255,20,0.5);
+        }
+
+        .final-price.free {
+            color: var(--accent-cyan);
+            font-size: 1.3rem;
+            letter-spacing: 2px;
+        }
+
+        .final-price.unavailable {
+            color: var(--accent-red);
+            font-size: 1rem;
+        }
+
+        .discount-badge {
+            position: absolute;
+            top: 0; right: 0;
+            background: linear-gradient(135deg, #39ff14, #2ecc71);
+            color: #000;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-bottom-left-radius: 14px;
+        }
+
+        /* Rates */
+        .rates-info {
+            background: rgba(0,0,0,0.35);
+            border-radius: 14px;
+            padding: 14px 22px;
+            display: flex;
+            justify-content: center;
+            gap: 35px;
+            flex-wrap: wrap;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .rates-info span { color: var(--accent-cyan); font-weight: 600; }
+
+        /* Initial State */
+        .initial-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-muted);
+        }
+
+        .initial-state .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .search-box { flex-direction: column; }
+            .search-btn { padding: 16px; width: 100%; }
+            .game-card { flex-direction: column; text-align: center; }
+            .game-image { width: 100%; max-width: 300px; }
+            .game-meta { justify-content: center; }
+            .price-grid { flex-direction: column; }
+            .rates-info { flex-direction: column; gap: 10px; text-align: center; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+        ::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.4); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-cyan); }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow cyan"></div>
+    <div class="bg-glow purple"></div>
+
+    <div class="container">
+        <header class="header">
+            <h1 class="logo">STEAM PRICE CHECK</h1>
+            <p class="subtitle">Сравнение цен по регионам</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-box">
+                <div class="input-wrapper">
+                    <input type="text" class="search-input" id="searchInput" 
+                           placeholder="Введите название игры или App ID..." autocomplete="off">
+                    <div class="suggestions" id="suggestions"></div>
+                </div>
+                <button class="search-btn" id="searchBtn">НАЙТИ</button>
+            </div>
+
+            <div class="quick-games">
+                <span class="quick-label">Быстрый поиск:</span>
+                <button class="quick-btn" data-id="1091500">Cyberpunk 2077</button>
+                <button class="quick-btn" data-id="1245620">Elden Ring</button>
+                <button class="quick-btn" data-id="1174180">RDR 2</button>
+                <button class="quick-btn" data-id="570">Dota 2</button>
+                <button class="quick-btn" data-id="730">CS2</button>
+                <button class="quick-btn" data-id="271590">GTA V</button>
+                <button class="quick-btn" data-id="1086940">Baldur's Gate 3</button>
+                <button class="quick-btn" data-id="2358720">Black Myth: Wukong</button>
+            </div>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="color: var(--text-secondary);">Загрузка...</p>
+        </div>
+
+        <div class="results" id="results">
+            <div class="game-card">
+                <img class="game-image" id="gameImage" src="" alt="Game">
+                <div class="game-details">
+                    <h2 class="game-title" id="gameTitle">-</h2>
+                    <div class="game-meta">
+                        <span id="releaseDate">📅 -</span>
+                        <span id="appId">🎮 App ID: -</span>
+                    </div>
+                    <a class="steam-link" id="storeLink" href="#" target="_blank">
+                        Открыть в Steam Store ↗
+                    </a>
+                </div>
+            </div>
+
+            <div class="price-grid">
+                <div class="price-card" id="cardKZ">
+                    <span class="flag">🇰🇿</span>
+                    <div class="country-name">Казахстан</div>
+                    <div class="price-display" id="priceKZ"></div>
+                </div>
+                <div class="price-card" id="cardRU">
+                    <span class="flag">🇷🇺</span>
+                    <div class="country-name">Россия</div>
+                    <div class="price-display" id="priceRU"></div>
+                </div>
+                <div class="price-card" id="cardUS">
+                    <span class="flag">🇺🇸</span>
+                    <div class="country-name">США</div>
+                    <div class="price-display" id="priceUS"></div>
+                </div>
+            </div>
+
+            <div class="rates-info">
+                <div>Курс: <span>1 USD = 514 KZT</span></div>
+                <div>Курс: <span>1 RUB = 6.5 KZT</span></div>
+            </div>
+        </div>
+
+        <div class="initial-state" id="initialState">
+            <div class="icon">🎮</div>
+            <p style="font-size: 1.1rem;">Выберите игру для просмотра цен</p>
+        </div>
+    </div>
+
+    <script>
+        const RATES = { USD: 514, RUB: 6.5 };
+        
+        // Use relative URLs - works both locally and deployed
+        const API_BASE = '/api';
+
+        // DOM
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const suggestions = document.getElementById('suggestions');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const results = document.getElementById('results');
+        const initialState = document.getElementById('initialState');
+
+        // Debounce
+        function debounce(fn, delay) {
+            let timer;
+            return (...args) => {
+                clearTimeout(timer);
+                timer = setTimeout(() => fn(...args), delay);
+            };
+        }
+
+        // UI helpers
+        function showLoading() {
+            loading.classList.add('active');
+            results.classList.remove('active');
+            errorMsg.classList.remove('active');
+            initialState.style.display = 'none';
+        }
+
+        function hideLoading() {
+            loading.classList.remove('active');
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add('active');
+            results.classList.remove('active');
+            initialState.style.display = 'none';
+        }
+
+        function showResults() {
+            results.classList.add('active');
+            errorMsg.classList.remove('active');
+            initialState.style.display = 'none';
+        }
+
+        // Search suggestions
+        async function fetchSuggestions(query) {
+            if (query.length < 3 || !isNaN(query)) {
+                suggestions.classList.remove('active');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                renderSuggestions(data);
+            } catch (e) {
+                suggestions.classList.remove('active');
+            }
+        }
+
+        function renderSuggestions(data) {
+            if (!data || !data.length) {
+                suggestions.classList.remove('active');
+                return;
+            }
+
+            suggestions.innerHTML = data.slice(0, 8).map(game => `
+                <div class="suggestion-item" data-id="${game.appid}">
+                    <img class="suggestion-img" src="${game.logo || ''}" 
+                         onerror="this.style.display='none'" alt="">
+                    <div>
+                        <div class="suggestion-name">${game.name}</div>
+                        <div class="suggestion-id">App ID: ${game.appid}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            suggestions.classList.add('active');
+        }
+
+        // Load game
+        async function loadGame(appId) {
+            showLoading();
+            searchBtn.disabled = true;
+
+            try {
+                const res = await fetch(`${API_BASE}/steam?appid=${appId}`);
+                if (!res.ok) throw new Error('Ошибка загрузки');
+
+                const data = await res.json();
+
+                if (!data[appId] || !data[appId].success) {
+                    throw new Error('Игра не найдена. Проверьте App ID.');
+                }
+
+                renderGame(data[appId].data);
+                hideLoading();
+                showResults();
+
+            } catch (e) {
+                hideLoading();
+                showError(e.message || 'Произошла ошибка');
+            } finally {
+                searchBtn.disabled = false;
+            }
+        }
+
+        // Search by name
+        async function searchByName() {
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            suggestions.classList.remove('active');
+
+            if (!isNaN(query)) {
+                loadGame(query);
+                return;
+            }
+
+            showLoading();
+            searchBtn.disabled = true;
+
+            try {
+                const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+                if (!res.ok) throw new Error('Ошибка поиска');
+
+                const data = await res.json();
+                if (!data || !data.length) {
+                    throw new Error('Игра не найдена. Попробуйте уточнить название или используйте App ID.');
+                }
+
+                await loadGame(data[0].appid);
+
+            } catch (e) {
+                hideLoading();
+                showError(e.message);
+                searchBtn.disabled = false;
+            }
+        }
+
+        // Render game
+        function renderGame(data) {
+            document.getElementById('gameTitle').textContent = data.name;
+            document.getElementById('gameImage').src = data.header_image;
+            document.getElementById('releaseDate').textContent = `📅 ${data.release_date?.date || 'Неизвестно'}`;
+            document.getElementById('appId').textContent = `🎮 App ID: ${data.steam_appid}`;
+            document.getElementById('storeLink').href = `https://store.steampowered.com/app/${data.steam_appid}`;
+
+            renderPrices(data);
+        }
+
+        // Render prices
+        function renderPrices(data) {
+            // Clear old badges
+            document.querySelectorAll('.discount-badge').forEach(b => b.remove());
+
+            if (data.is_free) {
+                const freeHtml = '<div class="final-price free">FREE TO PLAY</div>';
+                ['priceKZ', 'priceRU', 'priceUS'].forEach(id => {
+                    document.getElementById(id).innerHTML = freeHtml;
+                });
+                return;
+            }
+
+            if (!data.price_overview) {
+                const naHtml = '<div class="final-price unavailable">Недоступно</div>';
+                ['priceKZ', 'priceRU', 'priceUS'].forEach(id => {
+                    document.getElementById(id).innerHTML = naHtml;
+                });
+                return;
+            }
+
+            const p = data.price_overview;
+            const hasDiscount = p.discount_percent > 0;
+            const finalKZT = p.final / 100;
+
+            // Kazakhstan
+            renderPriceCard('cardKZ', 'priceKZ', {
+                original: hasDiscount ? `₸ ${(p.initial / 100).toLocaleString()}` : null,
+                final: `₸ ${finalKZT.toLocaleString()}`,
+                discount: hasDiscount ? p.discount_percent : null
+            });
+
+            // Russia
+            const rubFinal = Math.round(finalKZT / RATES.RUB);
+            const rubOriginal = hasDiscount ? Math.round((p.initial / 100) / RATES.RUB) : null;
+            renderPriceCard('cardRU', 'priceRU', {
+                original: rubOriginal ? `₽ ${rubOriginal.toLocaleString()}` : null,
+                final: `₽ ${rubFinal.toLocaleString()}`,
+                discount: hasDiscount ? p.discount_percent : null
+            });
+
+            // USA
+            const usdFinal = (finalKZT / RATES.USD).toFixed(2);
+            const usdOriginal = hasDiscount ? ((p.initial / 100) / RATES.USD).toFixed(2) : null;
+            renderPriceCard('cardUS', 'priceUS', {
+                original: usdOriginal ? `$ ${usdOriginal}` : null,
+                final: `$ ${usdFinal}`,
+                discount: hasDiscount ? p.discount_percent : null
+            });
+        }
+
+        function renderPriceCard(cardId, priceId, { original, final, discount }) {
+            const card = document.getElementById(cardId);
+            const priceEl = document.getElementById(priceId);
+
+            let html = '';
+            if (original) {
+                html += `<div class="original-price">${original}</div>`;
+            }
+            html += `<div class="final-price ${discount ? 'discounted' : ''}">${final}</div>`;
+            priceEl.innerHTML = html;
+
+            if (discount) {
+                const badge = document.createElement('div');
+                badge.className = 'discount-badge';
+                badge.textContent = `-${discount}%`;
+                card.appendChild(badge);
+            }
+        }
+
+        // Events
+        searchInput.addEventListener('input', debounce(e => fetchSuggestions(e.target.value.trim()), 300));
+        searchInput.addEventListener('keypress', e => { if (e.key === 'Enter') searchByName(); });
+        searchBtn.addEventListener('click', searchByName);
+
+        suggestions.addEventListener('click', e => {
+            const item = e.target.closest('.suggestion-item');
+            if (item) {
+                searchInput.value = item.querySelector('.suggestion-name').textContent;
+                suggestions.classList.remove('active');
+                loadGame(item.dataset.id);
+            }
+        });
+
+        document.addEventListener('click', e => {
+            if (!searchInput.contains(e.target) && !suggestions.contains(e.target)) {
+                suggestions.classList.remove('active');
+            }
+        });
+
+        document.querySelectorAll('.quick-btn').forEach(btn => {
+            btn.addEventListener('click', () => loadGame(btn.dataset.id));
+        });
+    </script>
+</body>
+</html>
